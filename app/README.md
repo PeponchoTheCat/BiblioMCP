@@ -1,4 +1,4 @@
-# Biblioteca personale via MCP
+# BiblioMCP — biblioteca personale via MCP
 
 Questo progetto è un server MCP read-only sopra una biblioteca di PDF ed EPUB. Si appoggia a PostgreSQL + pgvector e usa embedding calcolati in locale con Ollama. La biblioteca, l'indice e gli embedding non escono dalla tua macchina o dalla LAN.
 

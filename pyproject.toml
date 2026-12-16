@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "biblio-mcp"
 version = "0.1.0"
-description = "Read-only MCP access to a personal PDF and EPUB library"
+description = "BiblioMCP: read-only MCP access to a personal PDF and EPUB library"
 requires-python = ">=3.10"
 
 [tool.pytest.ini_options]

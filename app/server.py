@@ -28,7 +28,7 @@ READ_ONLY = ToolAnnotations(read_only_hint=True, destructive_hint=False, idempot
                             open_world_hint=False)
 
 mcp = FastMCP(
-    "biblioteca",
+    "BiblioMCP",
     instructions=(
         "Biblioteca personale dell'utente (libri e articoli in PDF/EPUB). "
         "Usa search_library per trovare passaggi pertinenti, read_passage per leggerli per intero prima di "

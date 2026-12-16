@@ -1,4 +1,4 @@
-# Biblioteca MCP
+# BiblioMCP
 
 Server [MCP](https://modelcontextprotocol.io/) read-only per cercare e citare
 una biblioteca personale di PDF ed EPUB. La ricerca combina embedding locali

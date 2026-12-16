@@ -33,7 +33,7 @@ def test_readme_route_serves_readme_at_root():
     asyncio.run(route({"type": "http", "path": "/"}, None, send))
 
     assert messages[0]["status"] == 200
-    assert messages[1]["body"].startswith(b"# Biblioteca personale via MCP")
+    assert messages[1]["body"].startswith(b"# BiblioMCP")
     assert not any(message[0] == "downstream" for message in messages if isinstance(message, tuple))
 
 
