@@ -68,6 +68,29 @@ python app/ingest.py ~/Biblioteca --prune
 Per la configurazione dei client MCP, l'avvio HTTP, i metadati sidecar e il
 troubleshooting, consulta [`docs/USAGE.md`](docs/USAGE.md).
 
+## Esempio di risposta con fonti
+
+Una richiesta al client può chiedere una risposta breve e verificabile:
+
+> **Utente:** Qual è un buon metodo per organizzare una ricerca bibliografica?
+
+> **Risposta:** Parti da una domanda circoscritta, raccogli le fonti in modo
+> sistematico e annota per ogni passaggio il riferimento da cui proviene
+> l'informazione. La distinzione tra appunti, citazioni testuali e parafrasi
+> riduce il rischio di perdere la provenienza delle idee
+> **[eco1977tesi, p. 42]**. Prima della stesura finale, controlla i passaggi
+> originali con `read_passage` e usa `get_reference` per ottenere una
+> bibliografia coerente.
+
+### Bibliografia
+
+Eco, Umberto (1977). *Come si fa una tesi di laurea*. Bompiani.
+`[eco1977tesi]`
+
+Questo è un esempio illustrativo: il `citekey`, la pagina e i dati
+bibliografici devono essere quelli realmente restituiti da
+`search_library`, `read_passage` e `get_reference` nella biblioteca configurata.
+
 ## Struttura del repository
 
 | Percorso | Descrizione |
