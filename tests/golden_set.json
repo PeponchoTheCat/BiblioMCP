@@ -1,0 +1,52 @@
+[
+  {
+    "id": "acoustic-steel-string-construction",
+    "query": "How do you build an acoustic steel-string guitar?",
+    "expected_files": ["guitarmaking_guide.pdf", "Building-My-Acoustic-Guitar-PDF.pdf"]
+  },
+  {
+    "id": "electric-guitar-assembly",
+    "query": "What are the steps for assembling an electric guitar?",
+    "expected_files": ["assembling_an_electric_guitar.pdf", "martin_koch.pdf"]
+  },
+  {
+    "id": "pickup-physics",
+    "query": "How does an electric guitar pickup convert string vibration into an electrical signal?",
+    "expected_files": ["An Introduction to the Physics of Electric Guitar Pickups.pdf", "Physics of the Electric Guitar.pdf", "guibook.pdf"]
+  },
+  {
+    "id": "guitar-electronics",
+    "query": "How are potentiometers, capacitors and pickups wired in an electric guitar?",
+    "expected_files": ["guibook.pdf", "Physics of the Electric Guitar.pdf"]
+  },
+  {
+    "id": "wood-selection",
+    "query": "Which woods and properties matter when selecting tonewood for a guitar?",
+    "expected_files": ["lutherie-guitare.org-la-fabrication-dune-guitare-classique.pdf", "guitars.pdf"]
+  },
+  {
+    "id": "finishing-history",
+    "query": "What finishes have historically been used on fretted instruments?",
+    "expected_files": ["Finish-History.pdf"]
+  },
+  {
+    "id": "workshop-tools",
+    "query": "What essential tools are needed for guitar making and a lutherie workshop?",
+    "expected_files": ["tools.pdf", "Guitar Makers Manual.pdf"]
+  },
+  {
+    "id": "guitar-body",
+    "query": "How is a solid-body electric guitar body made?",
+    "expected_files": ["making_a_guitar_body-6.pdf", "martin_koch.pdf", "TheGuitarProject.pdf"]
+  },
+  {
+    "id": "classical-guitar",
+    "query": "How are the components and construction of a classical guitar described?",
+    "expected_files": ["lutherie-guitare.org-la-fabrication-dune-guitare-classique.pdf", "make-your-own-spanish-guitar-1957.pdf"]
+  },
+  {
+    "id": "digital-lutherie",
+    "query": "What is digital lutherie and how are musical computers crafted for performance?",
+    "expected_files": ["PhD2005-sjorda.pdf"]
+  }
+]
