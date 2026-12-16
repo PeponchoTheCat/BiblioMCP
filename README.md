@@ -70,26 +70,29 @@ troubleshooting, consulta [`docs/USAGE.md`](docs/USAGE.md).
 
 ## Esempio di risposta con fonti
 
-Una richiesta al client può chiedere una risposta breve e verificabile:
+Esempio ottenuto interrogando la biblioteca reale con
+`search_library`, `read_passage` e `get_reference`:
 
-> **Utente:** Qual è un buon metodo per organizzare una ricerca bibliografica?
+> **Utente:** Quali proprietà del legno sono importanti nella scelta del
+> materiale per una chitarra?
 
-> **Risposta:** Parti da una domanda circoscritta, raccogli le fonti in modo
-> sistematico e annota per ogni passaggio il riferimento da cui proviene
-> l'informazione. La distinzione tra appunti, citazioni testuali e parafrasi
-> riduce il rischio di perdere la provenienza delle idee
-> **[eco1977tesi, p. 42]**. Prima della stesura finale, controlla i passaggi
-> originali con `read_passage` e usa `get_reference` per ottenere una
-> bibliografia coerente.
+> **Risposta:** Nella scelta del legno per una chitarra elettrica contano
+> proprietà come durezza, densità, elasticità, stabilità e facilità di
+> lavorazione, oltre alle proprietà risonanti del singolo pezzo. Le descrizioni
+> sonore associate alle diverse essenze vanno però considerate con cautela:
+> ogni tavola è diversa e il risultato dipende dall'insieme di corpo, manico,
+> tastiera, hardware ed elettronica. La scelta del legno può quindi sostenere
+> alcune tendenze, ma non determina da sola il suono finale
+> **[koch2001building, pp. 16–18]**. La fonte sottolinea inoltre l'opportunità
+> di privilegiare legni locali e provenienti da gestione sostenibile.
 
 ### Bibliografia
 
-Eco, Umberto (1977). *Come si fa una tesi di laurea*. Bompiani.
-`[eco1977tesi]`
+Koch, Martin (2001). *Building Electric Guitars*. `[koch2001building]`
 
-Questo è un esempio illustrativo: il `citekey`, la pagina e i dati
-bibliografici devono essere quelli realmente restituiti da
-`search_library`, `read_passage` e `get_reference` nella biblioteca configurata.
+Il `citekey` e le pagine riportati nell'esempio sono quelli restituiti dal
+server MCP della biblioteca locale; una risposta reale deve sempre verificare
+il passaggio con `read_passage` e ottenere i dati finali con `get_reference`.
 
 ## Struttura del repository
 
