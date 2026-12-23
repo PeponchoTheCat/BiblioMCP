@@ -1,29 +1,31 @@
 # BiblioMCP
 
-Server [MCP](https://modelcontextprotocol.io/) read-only per cercare e citare
-una biblioteca personale di PDF ed EPUB. La ricerca combina embedding locali
-con full-text search PostgreSQL; i documenti non vengono caricati su servizi
-esterni dal progetto.
+Read-only [MCP](https://modelcontextprotocol.io/) server for searching and
+citing a personal library of PDF and EPUB files. Search combines local
+embeddings with PostgreSQL full-text search; the project does not upload
+documents to external services.
 
-> **Stato:** v0.1, progetto personale in evoluzione. Prima di usarlo in
-> produzione, verifica configurazione, backup e policy privacy del tuo ambiente.
+> **Status:** v0.1, personal project under development. Before using it in
+> production, verify your environment's configuration, backups, and privacy
+> policies.
 
-## Funzionalità
+## Features
 
-- ingestion incrementale di PDF ed EPUB;
-- ricerca ibrida semantica + lessicale con PostgreSQL e `pgvector`;
-- quattro tool MCP read-only: `search_library`, `read_passage`, `get_reference`
-  e `list_works`;
-- citazioni in formato autore-data, BibTeX e CSL-JSON;
-- embedding eseguiti localmente tramite Ollama;
-- trasporto stdio oppure Streamable HTTP protetto da Bearer token;
-- OCR segnalato per i PDF privi di testo.
+- incremental ingestion of PDF and EPUB files;
+- hybrid semantic and lexical search with PostgreSQL and `pgvector`;
+- four read-only MCP tools: `search_library`, `read_passage`, `get_reference`,
+  and `list_works`;
+- author-date, BibTeX, and CSL-JSON citations;
+- embeddings generated locally through Ollama;
+- Rich-powered progress and startup console;
+- stdio or Streamable HTTP transport protected by a Bearer token;
+- OCR flagged for PDFs without text.
 
-## Architettura
+## Architecture
 
 ```text
-client MCP
-    │ stdio oppure HTTP
+MCP client
+    │ stdio or HTTP
     ▼
 app/server.py ── Ollama (embedding)
     │
@@ -31,26 +33,25 @@ app/server.py ── Ollama (embedding)
 PostgreSQL + pgvector
 ```
 
-Il ruolo PostgreSQL usato dal server è read-only. L'ingestion usa un ruolo
-separato con permessi di scrittura.
+The PostgreSQL role used by the server is read-only. Ingestion uses a separate
+role with write permissions.
 
-## Avvio rapido
+## Quick start
 
-Prerequisiti: Docker Compose, Conda e Ollama locale. I comandi vanno eseguiti
-dalla root del repository.
+Prerequisites: Docker Compose, Conda, and the Ollama CLI. Run the commands from
+the repository root.
 
 ```bash
 cp .env.example .env
-# Imposta POSTGRES_PASSWORD in .env con una password casuale
+# Set POSTGRES_PASSWORD, BIBLIO_DSN, and BIBLIO_MCP_DSN in .env
 
 conda env update -f environment.yml --prune
 conda activate biblio-mcp
 
-docker compose up -d
-docker compose exec ollama ollama pull bge-m3
+docker compose up -d db
 ```
 
-Imposta le password dei due ruoli applicativi creati dallo schema:
+Set the passwords for the two application roles created by the schema:
 
 ```bash
 docker compose exec db psql -U postgres -d biblio \
@@ -58,61 +59,74 @@ docker compose exec db psql -U postgres -d biblio \
   -c "ALTER ROLE biblio_mcp PASSWORD '<pwd-mcp>'"
 ```
 
-Indicizza una o più cartelle:
+Index one or more folders:
 
 ```bash
-export BIBLIO_DSN='postgresql://biblio_ingest:<pwd-ingest>@localhost:55432/biblio'
 python app/ingest.py ~/Biblioteca --prune
 ```
 
-Per la configurazione dei client MCP, l'avvio HTTP, i metadati sidecar e il
-troubleshooting, consulta [`docs/USAGE.md`](docs/USAGE.md).
+Start the HTTP server with the advanced Rich console:
 
-## Esempio di risposta con fonti
+```bash
+./scripts/start.sh
+```
 
-Esempio ottenuto interrogando la biblioteca reale con
-`search_library`, `read_passage` e `get_reference`:
+The launcher starts PostgreSQL, starts Ollama when needed, downloads the
+embedding model when missing, and prints the MCP URL and token. Press `Ctrl+C`
+to stop it. For local stdio transport, run `python app/server.py` instead.
 
-> **Utente:** Quali proprietà del legno sono importanti nella scelta del
-> materiale per una chitarra?
+![BiblioMCP Rich startup console](docs/images/startup-console.png)
 
-> **Risposta:** Nella scelta del legno per una chitarra elettrica contano
-> proprietà come durezza, densità, elasticità, stabilità e facilità di
-> lavorazione, oltre alle proprietà risonanti del singolo pezzo. Le descrizioni
-> sonore associate alle diverse essenze vanno però considerate con cautela:
-> ogni tavola è diversa e il risultato dipende dall'insieme di corpo, manico,
-> tastiera, hardware ed elettronica. La scelta del legno può quindi sostenere
-> alcune tendenze, ma non determina da sola il suono finale
-> **[koch2001building, pp. 16–18]**. La fonte sottolinea inoltre l'opportunità
-> di privilegiare legni locali e provenienti da gestione sostenibile.
+For MCP client configuration, HTTP startup, sidecar metadata, and
+troubleshooting, see [`docs/USAGE.md`](docs/USAGE.md).
 
-### Bibliografia
+## Example sourced response
+
+Example obtained by querying the actual library with `search_library`,
+`read_passage`, and `get_reference`:
+
+> **User:** Which properties of wood are important when choosing material for
+> a guitar?
+
+> **Answer:** When choosing wood for an electric guitar, properties such as
+> hardness, density, elasticity, stability, and workability matter, as do the
+> resonant properties of the individual piece. However, the tonal descriptions
+> associated with different species should be treated cautiously: every board
+> is different, and the result depends on the combination of the body, neck,
+> fingerboard, hardware, and electronics. Wood selection can therefore support
+> certain tendencies, but it does not determine the final sound on its own
+> **[koch2001building, pp. 16–18]**. The source also emphasizes the value of
+> prioritizing local wood from sustainably managed sources.
+
+### Bibliography
 
 Koch, Martin (2001). *Building Electric Guitars*. `[koch2001building]`
 
-Il `citekey` e le pagine riportati nell'esempio sono quelli restituiti dal
-server MCP della biblioteca locale; una risposta reale deve sempre verificare
-il passaggio con `read_passage` e ottenere i dati finali con `get_reference`.
+The `citekey` and page numbers shown in the example are those returned by the
+MCP server for the local library; a real response should always verify the
+passage with `read_passage` and retrieve the final details with
+`get_reference`.
 
-## Struttura del repository
+## Repository structure
 
-| Percorso | Descrizione |
+| Path | Description |
 |---|---|
-| `app/server.py` | Server MCP e trasporti stdio/HTTP |
-| `app/ingest.py` | Ingestion di PDF ed EPUB |
-| `app/schema.sql` | Schema, ruoli, indici e ricerca ibrida |
-| `app/common.py` | Configurazione, PostgreSQL ed embedding |
-| `scripts/start.sh` | Avvio locale automatizzato del server HTTP |
-| `tests/` | Test unitari |
-| `docs/` | Guide operative, sviluppo e sicurezza |
+| `app/server.py` | MCP server and stdio/HTTP transports |
+| `app/ingest.py` | PDF and EPUB ingestion |
+| `app/schema.sql` | Schema, roles, indexes, and hybrid search |
+| `app/common.py` | Configuration, PostgreSQL, and embeddings |
+| `scripts/start.sh` | Automated local startup for the HTTP server |
+| `scripts/start.py` | Rich-powered startup console |
+| `tests/` | Unit tests |
+| `docs/` | Operations, development, and security guides |
 
-## Documentazione
+## Documentation
 
-- [Guida operativa](docs/USAGE.md)
-- [Sviluppo e test](docs/DEVELOPMENT.md)
-- [Sicurezza e privacy](docs/SECURITY.md)
+- [Operations guide](docs/USAGE.md)
+- [Development and testing](docs/DEVELOPMENT.md)
+- [Security and privacy](docs/SECURITY.md)
 - [Roadmap](ROADMAP.md)
 
-## Licenza
+## License
 
-Questo progetto è distribuito con licenza [MIT](LICENSE).
+This project is distributed under the [MIT](LICENSE) license.

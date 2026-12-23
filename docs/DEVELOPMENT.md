@@ -1,39 +1,47 @@
-# Sviluppo
+# Development
 
-## Ambiente
+## Environment
 
 ```bash
 conda env update -f environment.yml --prune
 conda activate biblio-mcp
 ```
 
-Le dipendenze Python sono elencate in `requirements.txt`; la configurazione
-del progetto è in `pyproject.toml`.
+Python dependencies are listed in `requirements.txt`; project configuration is
+in `pyproject.toml`.
 
-## Verifiche locali
+## Local checks
 
-Esegui i test e i controlli prima di aprire una pull request:
+Run tests and checks before opening a pull request:
 
 ```bash
 pytest
-ruff check app tests
+ruff check app tests scripts/start.py tests/test_start.py
 docker compose config
 ```
 
-I test non richiedono un database per i casi unitari. Le verifiche di ingestion,
-ricerca e schema richiedono invece PostgreSQL, pgvector e Ollama attivi.
+The unit tests do not require a database. Ingestion, search, and schema checks
+require PostgreSQL, pgvector, and Ollama to be running.
 
-## Convenzioni
+The startup launcher can be exercised manually with:
 
-- mantieni il server MCP read-only;
-- usa `BIBLIO_DSN` solo per l'ingestion e `BIBLIO_MCP_DSN` per il server;
-- non aggiungere documenti personali, database, token o file `.env` al commit;
-- aggiungi test focalizzati per ogni nuovo comportamento;
-- aggiorna la documentazione quando cambiano comandi, variabili o trasporti.
+```bash
+./scripts/start.sh
+```
 
-## Modifiche allo schema
+It reports the availability of Docker, PostgreSQL, the Ollama CLI, the Ollama
+server, and the embedding model before starting the HTTP server.
 
-`app/schema.sql` viene eseguito automaticamente solo quando il volume
-PostgreSQL viene inizializzato. Dopo una modifica allo schema, usa un database
-di sviluppo nuovo oppure applica una migrazione esplicita: non cancellare dati
-reali senza un backup verificato.
+## Conventions
+
+- keep the MCP server read-only;
+- use `BIBLIO_DSN` only for ingestion and `BIBLIO_MCP_DSN` for the server;
+- never commit personal documents, databases, tokens, or `.env` files;
+- add focused tests for every new behavior;
+- update the documentation when commands, variables, or transports change.
+
+## Schema changes
+
+`app/schema.sql` is executed automatically only when the PostgreSQL volume is
+initialized. After changing the schema, use a new development database or
+apply an explicit migration; do not delete real data without a verified backup.

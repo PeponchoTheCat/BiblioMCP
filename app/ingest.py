@@ -14,7 +14,6 @@ import argparse
 import hashlib
 import json
 import re
-import sys
 import unicodedata
 from collections import Counter
 from dataclasses import dataclass, field
@@ -22,11 +21,15 @@ from pathlib import Path
 
 import psycopg
 from common import EMBED_MODEL, connect, embed, to_vec
+from rich.console import Console
+from rich.progress import BarColumn, Progress, SpinnerColumn, TaskProgressColumn, TextColumn, TimeRemainingColumn
 
 PASSAGE_WORDS = 350       # unita' di retrieval
 PARENT_PASSAGES = 4       # un parent = ~4 passaggi consecutivi della stessa sezione (~1400 parole)
 MIN_CHARS_PER_PAGE = 40   # sotto questa soglia la pagina e' considerata senza testo (scansione)
 EMBED_BATCH = 32
+console = Console()
+progress_console = Console(stderr=True)
 
 
 # ---------------------------------------------------------------------------- modello interno
@@ -239,7 +242,7 @@ def ingest_file(conn, path: Path, force: bool) -> str:
     meta, blocks, warnings = parser(path)
     _apply_sidecar(meta, path)
     for w in warnings:
-        print(f"  ! {path.name}: {w}", file=sys.stderr)
+        progress_console.print(f"  ! {path.name}: {w}", style="yellow")
     groups = chunk(blocks)
     if not groups:
         return "nessun testo estraibile"
@@ -397,18 +400,40 @@ def main() -> None:
     ap.add_argument("--force", action="store_true", help="re-indicizza anche i file invariati")
     args = ap.parse_args()
     roots = [r.resolve() for r in args.roots]
+    files = [
+        (root, path)
+        for root in roots
+        for path in sorted(p for p in root.rglob("*") if p.suffix.lower() in (".pdf", ".epub"))
+    ]
 
     with connect() as conn:
-        for root in roots:
-            for path in sorted(p for p in root.rglob("*") if p.suffix.lower() in (".pdf", ".epub")):
+        with Progress(
+            SpinnerColumn(),
+            TextColumn("[progress.description]{task.description}"),
+            BarColumn(),
+            TaskProgressColumn(),
+            TimeRemainingColumn(),
+            console=progress_console,
+            transient=True,
+        ) as progress:
+            task = progress.add_task("Scanning library", total=len(files))
+            for root, path in files:
+                progress.update(task, description=f"Indexing {path.name}")
                 try:
-                    print(f"{path.relative_to(root)}: {ingest_file(conn, path, args.force)}")
+                    result = ingest_file(conn, path, args.force)
                     conn.commit()
+                    console.print(f"[green]OK[/green] {path.relative_to(root)}: {result}")
                 except (ImportError, OSError, RuntimeError, ValueError, psycopg.Error) as e:
                     conn.rollback()
-                    print(f"{path.relative_to(root)}: ERRORE {type(e).__name__}: {e}", file=sys.stderr)
+                    progress_console.print(
+                        f"[red]ERROR[/red] {path.relative_to(root)}: {type(e).__name__}: {e}",
+                        style="red",
+                    )
+                finally:
+                    progress.advance(task)
         if args.prune:
-            print(f"rimosse {prune(conn, roots)} opere non piu' presenti")
+            removed = prune(conn, roots)
+            console.print(f"[cyan]Pruned[/cyan] {removed} missing works")
 
 
 if __name__ == "__main__":

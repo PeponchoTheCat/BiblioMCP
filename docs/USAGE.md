@@ -1,32 +1,30 @@
-# Guida operativa
+# Operations guide
 
-Questa guida descrive l'uso del server MCP dalla root del repository.
+This guide covers running the MCP server from the repository root.
 
-## Prerequisiti
+## Prerequisites
 
 - Docker Compose;
 - Conda;
-- Ollama con il modello `bge-m3`;
-- una directory contenente PDF ed EPUB;
-- un database inizializzato con `docker compose up -d`.
+- the Ollama CLI;
+- a directory containing PDF and EPUB files.
 
-L'ambiente Python si crea o aggiorna così:
+Create or update the Python environment:
 
 ```bash
 conda env update -f environment.yml --prune
 conda activate biblio-mcp
 ```
 
-Il file `.env` è locale e non va committato:
+The `.env` file is local and must not be committed:
 
 ```bash
 cp .env.example .env
-# sostituisci POSTGRES_PASSWORD con una password casuale
-docker compose up -d
-docker compose exec ollama ollama pull bge-m3
+# Set POSTGRES_PASSWORD, BIBLIO_DSN, and BIBLIO_MCP_DSN
+docker compose up -d db
 ```
 
-Imposta le password applicative:
+Set the application-role passwords:
 
 ```bash
 docker compose exec db psql -U postgres -d biblio \
@@ -34,56 +32,70 @@ docker compose exec db psql -U postgres -d biblio \
   -c "ALTER ROLE biblio_mcp PASSWORD '<pwd-mcp>'"
 ```
 
-Le porte predefinite sono PostgreSQL `55432` e Ollama `11434`; possono essere
-cambiate in `.env`.
+The default PostgreSQL and Ollama ports are `55432` and `11434`; they can be
+changed in `.env`.
 
-## Indicizzare la biblioteca
+## Indexing the library
 
 ```bash
 export BIBLIO_DSN='postgresql://biblio_ingest:<pwd-ingest>@localhost:55432/biblio'
-python app/ingest.py /percorso/alla/biblioteca --prune
+python app/ingest.py /path/to/library --prune
 ```
 
-Si possono passare più directory. L'ingestion:
+Multiple directories can be supplied. Ingestion:
 
-- salta i file invariati;
-- re-indicizza i file modificati;
-- con `--prune` rimuove dal database i file non più presenti;
-- legge i metadati da `<nome-file>.meta.json` quando il sidecar esiste;
-- segnala i PDF probabilmente scansionati.
+- skips unchanged files;
+- re-indexes modified files;
+- removes missing database entries with `--prune`;
+- reads metadata from `<filename>.meta.json` sidecars when present;
+- warns about PDFs that are probably scans;
+- displays progress and results through Rich.
 
-Esempio di sidecar:
+Example sidecar:
 
 ```json
 {
   "citekey": "eco1977tesi",
-  "title": "Come si fa una tesi di laurea",
+  "title": "How to Write a Thesis",
   "authors": ["Eco, Umberto"],
   "year": 1977,
   "publisher": "Bompiani",
   "item_type": "book",
-  "tags": ["metodo"],
-  "collections": ["metodologia"]
+  "tags": ["methodology"],
+  "collections": ["methodology"]
 }
 ```
 
-## Collegare un client MCP via stdio
+## Starting the HTTP server
 
-Il trasporto stdio è consigliato quando il client gira sulla stessa macchina.
-Ottieni il percorso dell'interprete:
+The recommended launcher starts PostgreSQL, checks Docker and Ollama, ensures
+the embedding model is available, and shows a Rich startup dashboard:
+
+```bash
+./scripts/start.sh
+```
+
+The console reports whether Docker, PostgreSQL, the Ollama CLI, the Ollama
+server, and the embedding model are available. Press `Ctrl+C` to stop the
+server.
+
+## Connecting an MCP client over stdio
+
+Use stdio when the client runs on the same machine. Find the environment's
+Python interpreter:
 
 ```bash
 conda run -n biblio-mcp which python
 ```
 
-Esempio di configurazione:
+Example configuration:
 
 ```json
 {
   "mcpServers": {
-    "biblioteca": {
-      "command": "/percorso/del/python-dell-env-biblio-mcp",
-      "args": ["/percorso/assoluto/biblio_mcp/app/server.py"],
+    "library": {
+      "command": "/path/to/biblio-mcp-environment/python",
+      "args": ["/absolute/path/to/biblio_mcp/app/server.py"],
       "env": {
         "BIBLIO_MCP_DSN": "postgresql://biblio_mcp:<pwd-mcp>@localhost:55432/biblio",
         "BIBLIO_EMBED_URL": "http://localhost:11434"
@@ -93,13 +105,13 @@ Esempio di configurazione:
 }
 ```
 
-La stessa struttura può essere adattata a Claude Desktop, Claude Code, Codex
-CLI, Gemini CLI e Cursor secondo il formato previsto dal client.
+The same structure can be adapted for Claude Desktop, Claude Code, Codex CLI,
+Gemini CLI, and Cursor according to each client's configuration format.
 
-## Avviare il server HTTP
+## Running the HTTP server manually
 
-Usa HTTP solo quando il client non può avviare il processo stdio localmente.
-Il token deve avere almeno 32 caratteri:
+Use HTTP only when the client cannot start the stdio process locally. The token
+must contain at least 32 characters:
 
 ```bash
 export BIBLIO_TOKEN="$(openssl rand -hex 32)"
@@ -113,58 +125,59 @@ python app/server.py \
   --allowed-host 127.0.0.1:8765
 ```
 
-Il client usa `http://127.0.0.1:8765/mcp` e l'header:
+The client uses `http://127.0.0.1:8765/mcp` with this header:
 
 ```text
 Authorization: Bearer <BIBLIO_TOKEN>
 ```
 
-Per una condivisione in LAN, usa `--host 0.0.0.0` e il nome host LAN corretto
-con `--allowed-host`. Il token viaggia in chiaro su HTTP: per ambienti non
-fidati usa un reverse proxy TLS e non esporre direttamente la porta su Internet.
+For LAN access, use `--host 0.0.0.0` and the correct LAN hostname with
+`--allowed-host`. The token is sent over plain HTTP, so use a TLS reverse proxy
+in untrusted environments and do not expose the port directly to the Internet.
 
-## Tool MCP
+## MCP tools
 
-- `search_library`: ricerca ibrida con filtri autore, anno e collezione;
-- `read_passage`: legge il passaggio completo e, opzionalmente, il contesto;
-- `get_reference`: restituisce riferimento autore-data, BibTeX e CSL-JSON;
-- `list_works`: elenca le opere per metadati, senza cercare nel contenuto.
+- `search_library`: hybrid search with author, year, and collection filters;
+- `read_passage`: reads a complete passage and, optionally, its context;
+- `get_reference`: returns author-date, BibTeX, and CSL-JSON references;
+- `list_works`: lists works by metadata without searching their contents.
 
-Il prompt `scrivi_con_fonti` guida il client a cercare, verificare e citare i
-passaggi prima di comporre una bibliografia.
+The `scrivi_con_fonti` prompt guides the client to search, verify, and cite
+passages before composing a bibliography.
 
-## Valutare la ricerca
+## Evaluating search quality
 
-Con il database popolato:
+With a populated database:
 
 ```bash
 export BIBLIO_MCP_DSN='postgresql://biblio_mcp:<pwd-mcp>@localhost:55432/biblio'
 python scripts/evaluate_golden_set.py
 ```
 
-## Problemi comuni
+## Common problems
 
 ### `connection refused`
 
-Controlla i servizi e la porta:
+Check the services and ports:
 
 ```bash
 docker compose ps
 ```
 
-### PDF senza testo
+The startup console also reports whether PostgreSQL and Ollama are reachable.
 
-Esegui OCR, quindi re-indicizza:
+### PDF without text
+
+Run OCR, then re-index:
 
 ```bash
 ocrmypdf input.pdf output.pdf
-python app/ingest.py /percorso/alla/biblioteca --prune
+python app/ingest.py /path/to/library --prune
 ```
 
-### Nessun risultato
+### No results
 
-Riformula la query, rimuovi temporaneamente i filtri e verifica che Ollama
-risponda:
+Rephrase the query, temporarily remove filters, and verify that Ollama responds:
 
 ```bash
 curl http://localhost:11434/api/tags

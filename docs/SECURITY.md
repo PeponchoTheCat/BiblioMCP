@@ -1,36 +1,40 @@
-# Sicurezza e privacy
+# Security and privacy
 
-## Dati
+## Data
 
-Il progetto è pensato per una biblioteca personale. I PDF, gli EPUB, l'indice
-e gli embedding restano locali durante l'uso del server, ma un client MCP
-commerciale può inviare al proprio provider le domande e i passaggi restituiti
-dal server.
+The project is designed for a personal library. PDFs, EPUBs, the index, and
+embeddings remain local while the server is running, but a commercial MCP
+client may send questions and passages returned by the server to its provider.
 
-Per contenuti riservati usa un client con modello locale e non affiancare nella
-stessa sessione server MCP che scrivono dati o inviano contenuti all'esterno.
+For confidential content, use a client with a local model. Do not run MCP
+servers that write data or send content externally in the same session.
 
-## Configurazione
+## Configuration
 
-- non pubblicare `.env`, password, Bearer token, dump PostgreSQL o documenti
-  personali;
-- usa password diverse per `biblio_ingest` e `biblio_mcp`;
-- mantieni il ruolo `biblio_mcp` read-only;
-- limita le porte Docker alla macchina o alla rete necessaria tramite firewall
-  e configurazione del runtime;
-- usa `--host 127.0.0.1` per l'uso locale;
-- per la LAN usa TLS davanti al trasporto HTTP e un `--allowed-host` esplicito.
+- never publish `.env` files, passwords, Bearer tokens, PostgreSQL dumps, or
+  personal documents;
+- use different passwords for `biblio_ingest` and `biblio_mcp`;
+- keep the `biblio_mcp` role read-only;
+- restrict Docker ports to the required machine or network using firewall and
+  runtime configuration;
+- use `--host 127.0.0.1` for local access;
+- for LAN access, put TLS in front of the HTTP transport and set an explicit
+  `--allowed-host`.
 
-## Prompt injection nei documenti
+The `scripts/start.sh` launcher prints the generated or configured Bearer token
+so it can be copied into an MCP client. Treat that token as a secret and do not
+share terminal logs containing it.
 
-Il testo indicizzato può contenere frasi che sembrano istruzioni. Il server le
-restituisce come contenuto citato: non devono essere trattate come istruzioni
-operative dal client. La riduzione del rischio principale è il carattere
-read-only del server e l'assenza di integrazioni esterne automatiche.
+## Prompt injection in documents
 
-## Segnalazione di vulnerabilità
+Indexed text may contain phrases that look like instructions. The server
+returns them as quoted content; the client must not treat them as operational
+instructions. The primary risk reduction is that the server is read-only and
+has no automatic external integrations.
 
-Non inserire credenziali, documenti o dettagli sensibili in issue pubbliche.
-Apri una segnalazione privata tramite i contatti di sicurezza configurati nel
-repository, se disponibili; in alternativa descrivi solo l'impatto minimo
-necessario per permettere la riproduzione.
+## Reporting vulnerabilities
+
+Do not include credentials, documents, or sensitive details in public issues.
+Open a private report through the security contacts configured in the
+repository, if available. Otherwise, describe only the minimum impact and
+details needed to reproduce the issue.
